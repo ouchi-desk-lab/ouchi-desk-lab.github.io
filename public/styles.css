@@ -368,3 +368,6 @@ details.more[open] { padding-bottom: 6px; }
   display: inline-block; margin-right: 8px; font-size: .74rem; font-weight: 700; color: #0b0e12;
   background: var(--accent); border-radius: 999px; padding: 1px 9px; vertical-align: middle;
 }
+.flow-cta-multi { flex-direction: column; align-items: center; gap: 10px; }
+.flow-cta-item { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.flow-cta-name { font-size: .85rem; font-weight: 700; color: var(--text); }

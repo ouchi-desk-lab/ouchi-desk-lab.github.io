@@ -329,6 +329,7 @@ ${rows}
 //       q1: { q: "マンションの2階以上で使う？", yes: q2, no: r1 }
 //       q2: { q: "予算は？", options: [{ label: "10万円まで", next: r2 }, { label: "それ以上", next: r3 }] }
 //       r1: { result: "結論の見出し", product: 1, text: "補足を1〜2文" }
+//       r9: { label: "この使い方では", result: "○○は向きません", text: "代わりの考え方" }  # label で前置きを変えられる
 //     note: 図の前提（任意）
 function flowOptions(node) {
   if (Array.isArray(node.options)) return node.options.map((o) => ({ label: o.label, next: o.next }));
@@ -344,13 +345,24 @@ export function flowChart(flow, products = []) {
   const nodes = flow.nodes;
   const fid = "flow-" + Math.abs(hashString((flow.title || "") + Object.keys(nodes).join())).toString(36);
 
+  // product は番号1つ、または [1, 3] のような複数指定（候補が2つある結論）
   const resultHtml = (n) => {
-    const { p, rank } = findProduct(products, n.product);
+    const refs = Array.isArray(n.product) ? n.product : [n.product];
+    const found = refs.map((r) => findProduct(products, r));
+    const first = found[0]?.p;
+    const multi = found.filter((f) => f.p).length > 1;
+    const cta = found
+      .map(({ p, rank }) =>
+        multi && p
+          ? `<div class="flow-cta-item"><span class="flow-cta-name">${esc(p.name)}</span>${productButtons(p, rank, { small: true })}</div>`
+          : productButtons(p, rank, { small: true })
+      )
+      .join("");
     return `<div class="flow-result">
-  <p class="flow-result-label">あなたに合いそうなのは</p>
-  <p class="flow-result-title">${esc(n.result || p?.name || "")}</p>
+  <p class="flow-result-label">${esc(n.label || "あなたに合いそうなのは")}</p>
+  <p class="flow-result-title">${esc(n.result || first?.name || "")}</p>
   ${n.text ? `<p class="flow-result-text">${esc(n.text)}</p>` : ""}
-  <div class="flow-cta">${productButtons(p, rank, { small: true })}</div>
+  <div class="flow-cta${multi ? " flow-cta-multi" : ""}">${cta}</div>
 </div>`;
   };
 
@@ -371,7 +383,7 @@ export function flowChart(flow, products = []) {
     if (!n || seen.has(id)) return "";
     seen = new Set(seen).add(id);
     if (isResultNode(n)) {
-      const { p } = findProduct(products, n.product);
+      const { p } = findProduct(products, Array.isArray(n.product) ? n.product[0] : n.product);
       return `<span class="ft-node ft-result">${esc(n.result || p?.name || "")}</span>`;
     }
     const kids = flowOptions(n)
