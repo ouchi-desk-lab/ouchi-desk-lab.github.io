@@ -18,6 +18,9 @@ import {
   absUrl,
   contactBlock,
   chartFigure,
+  quickPicksBox,
+  flowChart,
+  expandBlocks,
 } from "../src/lib/templates.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -136,6 +139,11 @@ function loadPages() {
 //   <!-- PRODUCTS -->    -> 商品カード一覧
 //   <!-- COMPARE -->     -> 比較表
 //   <!-- AD -->          -> 記事内広告
+//   <!-- FIGURE -->      -> frontmatter の chart: から作る図版
+//   <!-- FLOW -->        -> frontmatter の flow: から作る選び方フローチャート
+//   <!-- QUICKPICKS -->  -> frontmatter の quickPicks: の結論ボックス
+//                           （置かなければ本文の先頭に自動で入る）
+//   :::point など        -> 囲み枠・折りたたみ（templates.mjs の expandBlocks 参照）
 // ビルド中に見つかった品質上の問題の数。1件でもあればビルドを失敗させ、
 // 壊れたページや薄い記事が自動デプロイで公開されるのを止める。
 let buildProblems = 0;
@@ -154,6 +162,36 @@ function renderArticleBody(article) {
     .replace(/<!--\s*COMPARE\s*-->/g, `\n${tableHtml}\n`)
     .replace(/<!--\s*AD\s*-->/g, `\n${adSlot("inArticle")}\n`)
     .replace(/<!--\s*FIGURE\s*-->/g, `\n${chartFigure(article.chart)}\n`);
+
+  // 選び方フローチャート
+  if (article.flow) {
+    if (!/<!--\s*FLOW\s*-->/.test(md)) {
+      buildProblems++;
+      console.warn(`⚠️  ${article.slug}: frontmatter に flow: がありますが、本文に <!-- FLOW --> がありません。`);
+    }
+    const missing = Object.values(article.flow.nodes || {})
+      .flatMap((n) => [n.yes, n.no, ...(n.options || []).map((o) => o.next)])
+      .filter((id) => id && !(article.flow.nodes || {})[id]);
+    if (!article.flow.nodes?.[article.flow.start] || missing.length) {
+      buildProblems++;
+      console.warn(`⚠️  ${article.slug}: flow の行き先が見つかりません: ${[article.flow.start, ...missing].filter((id) => !article.flow.nodes?.[id]).join(", ")}`);
+    }
+  }
+  md = md.replace(/<!--\s*FLOW\s*-->/g, `\n${flowChart(article.flow, article.products)}\n`);
+
+  // 結論ボックス（置き場所の指定がなければ本文の先頭）
+  if (article.quickPicks) {
+    const box = `\n${quickPicksBox(article.quickPicks, article.products)}\n`;
+    md = /<!--\s*QUICKPICKS\s*-->/.test(md)
+      ? md.replace(/<!--\s*QUICKPICKS\s*-->/g, box)
+      : box + "\n" + md;
+  }
+
+  // 囲み枠・折りたたみ
+  md = expandBlocks(md, (msg) => {
+    buildProblems++;
+    console.warn(`⚠️  ${article.slug}: ${msg}`);
+  });
 
   let html = marked.parse(md);
 

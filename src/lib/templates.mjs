@@ -257,6 +257,185 @@ function hashString(s) {
   return h;
 }
 
+// =============================================================
+//  読みやすさのための部品（2026-12 追加）
+//  文字ばかりで疲れる記事にならないよう、結論・判断の流れ・注意点を
+//  ひと目で分かる形にする。どれも frontmatter か本文の短い記法で書く。
+// =============================================================
+
+// 商品の指定（1始まりの番号 or 商品名）から products の要素を探す。
+function findProduct(products = [], ref) {
+  if (ref == null || ref === "") return { p: null, rank: null };
+  if (typeof ref === "number") {
+    const p = products[ref - 1];
+    return { p: p || null, rank: p ? ref : null };
+  }
+  const i = products.findIndex((x) => x.name === ref);
+  return i >= 0 ? { p: products[i], rank: i + 1 } : { p: null, rank: null };
+}
+
+// 商品へのボタン（記事内の商品カードへのジャンプと、Amazon）
+function productButtons(p, rank, { small = false } = {}) {
+  const out = [];
+  const cls = small ? " btn-sm" : "";
+  if (rank) out.push(`<a class="btn btn-ghost${cls}" href="#p-${rank}">詳しく見る</a>`);
+  const amazon = p ? amazonUrl(p.affiliate?.amazon, p.name) : null;
+  if (amazon) {
+    const label = isAmazonSearchFallback(p.affiliate?.amazon) ? "Amazonで検索" : "Amazonで見る";
+    out.push(`<a class="btn btn-amazon${cls}" href="${esc(amazon)}" rel="${affiliate.rel}" target="_blank">${label}</a>`);
+  }
+  return out.join("");
+}
+
+// ---- 結論ボックス -----------------------------------------------------
+// 記事の冒頭に「急ぐ人はこれ」を3行前後で示す。長文を読まなくても選べるように。
+//   quickPicks:
+//     - label: 迷ったらこれ        # 誰向けか（短く）
+//       product: 1                 # products の番号（1始まり）か商品名。省略可
+//       name: 表示名               # product を指定しない場合だけ
+//       reason: 選ぶ理由を1文で
+export function quickPicksBox(picks, products = []) {
+  if (!Array.isArray(picks) || picks.length === 0) return "";
+  const rows = picks
+    .map((q) => {
+      const { p, rank } = findProduct(products, q.product);
+      const name = q.name || p?.name || "";
+      return `<li class="qp-row">
+  <span class="qp-label">${esc(q.label || "")}</span>
+  <div class="qp-main">
+    <strong class="qp-name">${esc(name)}</strong>
+    ${q.reason ? `<span class="qp-reason">${esc(q.reason)}</span>` : ""}
+  </div>
+  <div class="qp-cta">${productButtons(p, rank, { small: true })}</div>
+</li>`;
+    })
+    .join("\n");
+  return `<aside class="quick-picks" aria-label="この記事の結論">
+<p class="qp-title">⏱ 先に結論（忙しい人向け）</p>
+<ul class="qp-list">
+${rows}
+</ul>
+<p class="qp-foot">理由や比較の詳細は、このあとの本文で説明しています。</p>
+</aside>`;
+}
+
+// ---- 選び方フローチャート ----------------------------------------------
+// 質問に答えていくと、合う商品にたどり着く図。本文の <!-- FLOW --> に置く。
+// JS が動く環境では1問ずつ答える形式、動かない環境でも全体図（ツリー）が読める。
+//   flow:
+//     title: あなたに合うのはどれ？
+//     start: q1
+//     nodes:
+//       q1: { q: "マンションの2階以上で使う？", yes: q2, no: r1 }
+//       q2: { q: "予算は？", options: [{ label: "10万円まで", next: r2 }, { label: "それ以上", next: r3 }] }
+//       r1: { result: "結論の見出し", product: 1, text: "補足を1〜2文" }
+//     note: 図の前提（任意）
+function flowOptions(node) {
+  if (Array.isArray(node.options)) return node.options.map((o) => ({ label: o.label, next: o.next }));
+  const opts = [];
+  if (node.yes) opts.push({ label: "はい", next: node.yes });
+  if (node.no) opts.push({ label: "いいえ", next: node.no });
+  return opts;
+}
+const isResultNode = (n) => n.result != null || (n.product != null && !n.q);
+
+export function flowChart(flow, products = []) {
+  if (!flow || !flow.nodes || !flow.start || !flow.nodes[flow.start]) return "";
+  const nodes = flow.nodes;
+  const fid = "flow-" + Math.abs(hashString((flow.title || "") + Object.keys(nodes).join())).toString(36);
+
+  const resultHtml = (n) => {
+    const { p, rank } = findProduct(products, n.product);
+    return `<div class="flow-result">
+  <p class="flow-result-label">あなたに合いそうなのは</p>
+  <p class="flow-result-title">${esc(n.result || p?.name || "")}</p>
+  ${n.text ? `<p class="flow-result-text">${esc(n.text)}</p>` : ""}
+  <div class="flow-cta">${productButtons(p, rank, { small: true })}</div>
+</div>`;
+  };
+
+  // 1問ずつ表示する版（JSで切り替え）
+  const steps = Object.entries(nodes)
+    .map(([id, n]) => {
+      if (isResultNode(n)) return `<div class="flow-step" data-node="${esc(id)}" hidden>${resultHtml(n)}</div>`;
+      const btns = flowOptions(n)
+        .map((o) => `<button type="button" class="flow-btn" data-next="${esc(o.next)}">${esc(o.label)}</button>`)
+        .join("");
+      return `<div class="flow-step" data-node="${esc(id)}" hidden><p class="flow-q">${esc(n.q || "")}</p><div class="flow-btns">${btns}</div></div>`;
+    })
+    .join("\n");
+
+  // 全体図（ツリー）。循環があっても止まるよう、たどった節点は再訪しない。
+  const tree = (id, seen = new Set()) => {
+    const n = nodes[id];
+    if (!n || seen.has(id)) return "";
+    seen = new Set(seen).add(id);
+    if (isResultNode(n)) {
+      const { p } = findProduct(products, n.product);
+      return `<span class="ft-node ft-result">${esc(n.result || p?.name || "")}</span>`;
+    }
+    const kids = flowOptions(n)
+      .map((o) => `<li><span class="ft-edge">${esc(o.label)}</span>${tree(o.next, seen)}</li>`)
+      .join("");
+    return `<span class="ft-node ft-q">${esc(n.q || "")}</span><ul>${kids}</ul>`;
+  };
+
+  const script = `(function(){var r=document.getElementById(${JSON.stringify(fid)});if(!r)return;var play=r.querySelector('.flow-play'),path=r.querySelector('.flow-path'),reset=r.querySelector('.flow-reset'),start=r.dataset.start;play.hidden=false;function show(id){r.querySelectorAll('.flow-step').forEach(function(s){s.hidden=s.dataset.node!==id});reset.hidden=id===start;}r.addEventListener('click',function(e){var b=e.target.closest('.flow-btn');if(b){var q=b.closest('.flow-step').querySelector('.flow-q');var li=document.createElement('li');li.textContent=q.textContent+' → '+b.textContent;path.appendChild(li);show(b.dataset.next);return;}if(e.target.closest('.flow-reset')){path.innerHTML='';show(start);}});show(start);})();`;
+
+  return `<section class="flow" id="${fid}" data-start="${esc(flow.start)}">
+<p class="flow-title">🧭 ${esc(flow.title || "あなたに合うのはどれ？")}</p>
+<div class="flow-play" hidden>
+<ol class="flow-path" aria-label="これまでの回答"></ol>
+${steps}
+<button type="button" class="flow-reset" hidden>↺ 最初からやり直す</button>
+</div>
+<details class="flow-all">
+<summary>全体の流れを図で見る</summary>
+<div class="flow-tree"><ul><li>${tree(flow.start)}</li></ul></div>
+</details>
+${flow.note ? `<p class="flow-note">${esc(flow.note)}</p>` : ""}
+</section>
+<script>${script}</script>`;
+}
+
+// ---- 囲み枠・折りたたみ（本文の ::: 記法）------------------------------
+//   :::point / :::warning / :::note / :::check  … 色付きの囲み枠（続けて見出しも書ける）
+//   :::details 見出し                           … 押すと開く折りたたみ（計算の過程など）
+//   :::                                          … 閉じる
+const CALLOUTS = {
+  point: { icon: "💡", title: "ポイント" },
+  warning: { icon: "⚠️", title: "注意" },
+  note: { icon: "📝", title: "メモ" },
+  check: { icon: "✅", title: "購入前のチェック" },
+};
+export function expandBlocks(md, onProblem = () => {}) {
+  const lines = md.split(/\r?\n/);
+  const out = [];
+  const stack = [];
+  for (const line of lines) {
+    const open = line.match(/^:::\s*(point|warning|note|check|details)\b\s*(.*)$/);
+    if (open) {
+      const [, kind, rest] = open;
+      stack.push(kind);
+      if (kind === "details") {
+        out.push("", `<details class="more"><summary>${esc(rest.trim() || "詳しく見る")}</summary>`, "");
+      } else {
+        const c = CALLOUTS[kind];
+        out.push("", `<div class="callout callout-${kind}"><p class="callout-title">${c.icon} ${esc(rest.trim() || c.title)}</p>`, "");
+      }
+      continue;
+    }
+    if (/^:::\s*$/.test(line) && stack.length) {
+      const kind = stack.pop();
+      out.push("", kind === "details" ? "</details>" : "</div>", "");
+      continue;
+    }
+    out.push(line);
+  }
+  if (stack.length) onProblem(`::: の閉じ忘れが ${stack.length} 個あります（${stack.join(", ")}）`);
+  return out.join("\n");
+}
+
 // ---- ページ全体レイアウト -------------------------------------------
 export function layout({ title, description, canonical, body, article, noindex = false }) {
   const adsenseHead = ads.adsenseClient
