@@ -60,7 +60,7 @@ export const sisterSite = {
 export const affiliate = {
   // AmazonアソシエイトのトラッキングID（例: "xxxxx-22"）。
   // サイトごとに別のIDを発行すると、どのサイトの売上か分かる。空ならタグなしのリンクになる。
-  amazonTag: "",
+  amazonTag: "ouchidesklab-22",
 
   // もしもアフィリエイト等を使う場合の識別子（任意）
   moshimoId: "",
