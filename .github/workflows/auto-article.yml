@@ -1,0 +1,83 @@
+name: 記事の自動生成（週次）
+
+# 記事を1本生成して、下書きブランチ（draft/article-*）に push する。
+#  - 初期状態では定期実行(schedule)を設定していない。手動実行(workflow_dispatch)のみ。
+#  - 生成した記事は main ではなく draft/article-* ブランチに入る。
+#    内容（型番・価格・ASIN・リンク）を確認してから main にマージすると公開される。
+#  - 実行には、リポジトリの Secrets に ANTHROPIC_API_KEY が必要。
+#  - 定期実行したい場合は、on: に次を追加する（例: 毎週月曜 08:00 JST）。
+#      schedule:
+#        - cron: "0 23 * * 0"
+#    ※ 人のレビューを通さずに公開する運用は、AdSense の審査中・審査前は避ける。
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "記事トピック（未指定なら topics.txt から選ぶ）"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+
+      - name: トピックを決定
+        id: pick
+        env:
+          INPUT_TOPIC: ${{ github.event.inputs.topic }}
+        run: |
+          if [ -n "$INPUT_TOPIC" ]; then
+            echo "topic=$INPUT_TOPIC" >> "$GITHUB_OUTPUT"
+          else
+            # topics.txt からまだ未使用の行を1つ選ぶ（先頭の未処理行）
+            TOPIC=$(grep -v '^#' scripts/topics.txt | grep -v '^\s*$' | head -n 1)
+            echo "topic=$TOPIC" >> "$GITHUB_OUTPUT"
+            # 使ったトピックはコメントアウトして消費済みにする
+            sed -i "0,/^$(echo "$TOPIC" | sed 's/[\/&]/\\&/g')$/s//# [done] &/" scripts/topics.txt || true
+          fi
+
+      - name: トピック切れを検知
+        if: steps.pick.outputs.topic == ''
+        run: |
+          echo "::error::scripts/topics.txt に未使用のトピックがありません。ネタを追記してください。"
+          exit 1
+
+      # 生成した記事がビルドの品質チェック（文字数・図版など）に落ちると、
+      # マージした時点でサイト全体の公開が止まってしまう。
+      # そのため、ビルドが通るまで最大3回生成し直し、通らなければ何もコミットしない。
+      - name: 記事を生成（品質チェックに通るまで最大3回）
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TOPIC: ${{ steps.pick.outputs.topic }}
+        run: |
+          for i in 1 2 3; do
+            echo "--- 生成 ${i} 回目 ---"
+            git checkout -q -- src/content/articles && git clean -fdq src/content/articles
+            if node scripts/generate-article.mjs "$TOPIC" && npm run build; then
+              exit 0
+            fi
+          done
+          echo "::error::3回生成しても品質チェックに通りませんでした。記事はコミットしません。"
+          exit 1
+
+      - name: 下書きブランチにコミット（main には入れない）
+        env:
+          TOPIC: ${{ steps.pick.outputs.topic }}
+        run: |
+          BRANCH="draft/article-$(date +%Y%m%d-%H%M%S)"
+          git checkout -b "$BRANCH"
+          git config user.name "article-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add src/content/articles scripts/topics.txt
+          git commit -m "記事を自動生成（要レビュー）: $TOPIC" || { echo "変更なし"; exit 0; }
+          git push origin "$BRANCH"
+          echo "::notice::$BRANCH に下書きを push しました。確認後に main へマージすると公開されます。"

@@ -1,0 +1,358 @@
+import { site, affiliate, ads, analytics, categories, owner, sisterSite } from "./config.mjs";
+
+// ベースパス付きの内部リンク（例: "/articles/x/" -> "/repo-name/articles/x/"）
+export const withBase = (p = "/") => (site.base || "") + p;
+// 絶対URL（canonical / OGP / sitemap / rss 用）
+export const absUrl = (p = "/") => site.url + (site.base || "") + p;
+
+const esc = (s = "") =>
+  String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+// ---- アフィリンク生成 -------------------------------------------------
+// frontmatter の product.affiliate.amazon などが「ASIN」または「URL」でも動くようにする。
+// ref が実在ASIN/URLでない（＝検索結果へのフォールバック）かを判定する。
+// リンク先が商品ページなのか検索結果なのかでボタン表記を変え、
+// 読者に「どこへ飛ぶか」を正しく伝えるために使う。
+export function isAmazonSearchFallback(ref) {
+  return !(ref && (/^https?:\/\//.test(ref) || !/^(REPLACE|search$)/i.test(ref)));
+}
+
+function amazonUrl(ref, name) {
+  // frontmatter に affiliate.amazon の指定がなければ、リンクそのものを作らない。
+  // 無料ソフトのように「Amazonで売っていないもの」に検索リンクが付くのを防ぐ。
+  if (!ref) return null;
+  let url;
+  if (ref && /^https?:\/\//.test(ref)) {
+    url = ref; // フルURL指定
+  } else if (ref && !/^(REPLACE|search$)/i.test(ref)) {
+    url = `https://www.amazon.co.jp/dp/${encodeURIComponent(ref)}`; // 実在ASIN
+  } else if (name) {
+    // amazon: "search"（ASIN未確認）/プレースホルダ時は製品名の検索リンクにフォールバック。
+    // 常に有効なリンクになり、誤った商品ページへ飛ぶ事故を防げる。
+    url = `https://www.amazon.co.jp/s?k=${encodeURIComponent(name)}`;
+  } else {
+    return null;
+  }
+  if (affiliate.amazonTag) {
+    const sep = url.includes("?") ? "&" : "?";
+    url += `${sep}tag=${affiliate.amazonTag}`;
+  }
+  return url;
+}
+
+function rakutenUrl(ref) {
+  if (!ref) return null;
+  return ref; // 楽天は生成URLをそのまま貼る運用
+}
+
+// ---- 広告スロット ----------------------------------------------------
+export function adSlot(kind = "inArticle") {
+  const slotId = ads.slots[kind];
+  if (ads.adsenseClient && slotId) {
+    return `
+<div class="ad-slot">
+  <span class="ad-label">スポンサーリンク</span>
+  <ins class="adsbygoogle"
+       style="display:block"
+       data-ad-client="${esc(ads.adsenseClient)}"
+       data-ad-slot="${esc(slotId)}"
+       data-ad-format="auto"
+       data-full-width-responsive="true"></ins>
+  <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+</div>`;
+  }
+  // スロット未設定時は「何も出力しない」。
+  // 空の広告枠プレースホルダを並べると、AdSense審査で
+  // 「広告のための箱だけが用意された未完成サイト」と見なされ減点される。
+  return "";
+}
+
+// ---- お問い合わせブロック --------------------------------------------
+// 固定ページ内の <!-- CONTACT --> を、設定に応じたフォーム/メール表示に置換。
+export function contactBlock() {
+  if (owner.contactFormUrl) {
+    return `<p><a class="btn" href="${esc(
+      owner.contactFormUrl
+    )}" target="_blank" rel="noopener">お問い合わせフォームを開く</a></p>`;
+  }
+  if (owner.contactEmail && !/^REPLACE/i.test(owner.contactEmail)) {
+    const e = esc(owner.contactEmail);
+    return `<p>メールでのお問い合わせは下記アドレスまでお願いいたします。</p>
+<p class="contact-email"><a href="mailto:${e}">${e}</a></p>`;
+  }
+  return `<p class="empty">現在、お問い合わせ先を準備中です。近日中に公開いたします。</p>`;
+}
+
+// ---- 商品カード ------------------------------------------------------
+export function productCard(p, rank) {
+  const amazon = amazonUrl(p.affiliate?.amazon, p.name);
+  const rakuten = rakutenUrl(p.affiliate?.rakuten);
+  const stars =
+    p.rating != null
+      ? `<span class="stars" title="編集部スコア ${p.rating} / 5.0（公開スペック・価格・入手性から編集部が採点した用途適合度の目安です）">${"★".repeat(
+          Math.round(p.rating)
+        )}${"☆".repeat(5 - Math.round(p.rating))} <b>${p.rating}</b><small class="stars-note">編集部スコア</small></span>`
+      : "";
+  const pros = (p.pros || [])
+    .map((x) => `<li class="pro">${esc(x)}</li>`)
+    .join("");
+  const cons = (p.cons || [])
+    .map((x) => `<li class="con">${esc(x)}</li>`)
+    .join("");
+
+  const buttons = [];
+  if (amazon) {
+    // 検索結果に飛ぶ場合は「Amazonで検索」と正直に表示する。
+    const label = isAmazonSearchFallback(p.affiliate?.amazon)
+      ? "Amazonで検索"
+      : "Amazonで見る";
+    buttons.push(
+      `<a class="btn btn-amazon" href="${esc(
+        amazon
+      )}" rel="${affiliate.rel}" target="_blank">${label}</a>`
+    );
+  }
+  if (p.official)
+    buttons.push(
+      `<a class="btn btn-official" href="${esc(
+        p.official
+      )}" rel="nofollow noopener" target="_blank">公式サイト</a>`
+    );
+  if (rakuten)
+    buttons.push(
+      `<a class="btn btn-rakuten" href="${esc(
+        rakuten
+      )}" rel="${affiliate.rel}" target="_blank">楽天で見る</a>`
+    );
+  // 購入リンクがない項目（自作構成など）では、CTA自体を出さない。
+  // 「リンク準備中」のような空ボタンは未完成のサイトに見えるため置かない。
+  const btnHtml = buttons.join("");
+
+  return `
+<div class="product-card" id="p-${rank}">
+  <div class="pc-rank">${rank}</div>
+  <div class="pc-body">
+    <h3 class="pc-name">${esc(p.name)}</h3>
+    <div class="pc-meta">
+      ${stars}
+      ${p.price ? `<span class="price">${esc(p.price)}</span>` : ""}
+    </div>
+    ${
+      p.spec
+        ? `<p class="pc-spec">${esc(p.spec)}</p>`
+        : ""
+    }
+    <div class="pc-proscons">
+      <ul class="proscons-list">${pros}${cons}</ul>
+    </div>
+    ${btnHtml ? `<div class="pc-cta">${btnHtml}</div>` : ""}
+  </div>
+</div>`;
+}
+
+// ---- 比較表 ----------------------------------------------------------
+export function comparisonTable(products, priceCheckedOn = "") {
+  if (!products || products.length === 0) return "";
+  const rows = products
+    .map((p) => {
+      const amazon = amazonUrl(p.affiliate?.amazon, p.name);
+      const link = amazon
+        ? `<a href="${esc(amazon)}" rel="${affiliate.rel}" target="_blank">${
+            isAmazonSearchFallback(p.affiliate?.amazon) ? "検索" : "商品ページ"
+          }</a>`
+        : p.official
+        ? `<a href="${esc(
+            p.official
+          )}" rel="nofollow noopener" target="_blank">公式サイト</a>`
+        : "—";
+      return `<tr>
+  <td class="ct-name">${esc(p.name)}</td>
+  <td>${esc(p.price || "—")}</td>
+  <td>${p.rating != null ? esc(p.rating) : "—"}</td>
+  <td>${esc(p.spec || "—")}</td>
+  <td>${link}</td>
+</tr>`;
+    })
+    .join("");
+  return `
+<div class="table-wrap">
+<table class="compare-table">
+  <thead><tr><th>製品</th><th>価格目安</th><th>編集部スコア</th><th>主要スペック</th><th>リンク</th></tr></thead>
+  <tbody>${rows}</tbody>
+</table>
+</div>
+<p class="table-note">※「編集部スコア」は各メーカーの公開仕様・実売価格・入手性・用途への適合度をもとに、当サイト編集部が5点満点で採点した<strong>相対的な目安</strong>です。第三者機関による測定値ではありません。${priceCheckedOn ? `価格は<strong>${esc(priceCheckedOn)}</strong>時点の Amazon.co.jp の実売価格の目安で、その後変動します。` : "価格は執筆時点の参考目安で、実売価格とは異なる場合があります。"}購入前にリンク先で必ず現在の価格をご確認ください。</p>`;
+}
+
+
+// ---- 図版（横棒グラフ）----------------------------------------------
+// frontmatter の chart: から、記事内に置くオリジナルの図版を組み立てる。
+// 自動生成した記事にも必ず図版が1点入るようにするための仕組み。
+//   chart:
+//     title: グラフの見出し
+//     rows: [{ label, value, display, highlight }]
+//     caption: 図の下に置く説明文
+//     note: 数値の出どころ・前提条件
+export function chartFigure(chart) {
+  if (!chart || !Array.isArray(chart.rows) || chart.rows.length === 0) return "";
+
+  const rows = chart.rows.filter((r) => r && r.label != null);
+  const max = Math.max(...rows.map((r) => Number(r.value) || 0), 1);
+  const rowH = 34;
+  const top = chart.title ? 46 : 16;
+  const barMaxW = 520;
+  const labelX = 148;
+  const barX = 156;
+  const bottom = (chart.note ? 26 : 0) + 14;
+  const height = top + rows.length * rowH + bottom;
+
+  const bars = rows
+    .map((r, i) => {
+      const y = top + i * rowH;
+      const w = Math.max(4, Math.round(((Number(r.value) || 0) / max) * barMaxW));
+      const color = r.highlight ? "#f6ad55" : i < rows.length / 2 ? "#4fd1c5" : "#63b3ed";
+      const text = esc(r.display != null ? String(r.display) : String(r.value));
+      // 棒が長いときは値を棒の中に、短いときは棒の右に置く（文字が図からはみ出さないように）
+      const inside = w > barMaxW * 0.72;
+      const valueX = inside ? barX + 10 : barX + w + 10;
+      const valueFill = inside ? "#181d24" : "#e6e9ee";
+      const anchor = inside ? "start" : "start";
+      return `    <text x="${labelX}" y="${y + 14}" text-anchor="end" font-size="11.5" fill="#9aa4b2">${esc(
+        String(r.label)
+      )}</text>
+    <rect x="${barX}" y="${y}" width="${w}" height="20" rx="3" fill="${color}" opacity="0.85"/>
+    <text x="${valueX}" y="${y + 14}" text-anchor="${anchor}" font-size="11.5" fill="${valueFill}">${text}</text>`;
+    })
+    .join("\n");
+
+  const titleLine = chart.title
+    ? `    <text x="12" y="22" font-size="13" fill="#4fd1c5">${esc(chart.title)}</text>`
+    : "";
+  const noteLine = chart.note
+    ? `    <text x="12" y="${height - 10}" font-size="10.5" fill="#9aa4b2">${esc(chart.note)}</text>`
+    : "";
+  const id = "chart-" + Math.abs(hashString(chart.title || rows[0].label)).toString(36);
+
+  return `<figure class="figure">
+<svg viewBox="0 0 720 ${height}" role="img" aria-labelledby="${id}-t" xmlns="http://www.w3.org/2000/svg">
+  <title id="${id}-t">${esc(chart.title || "比較グラフ")}</title>
+  <g font-family="sans-serif">
+${titleLine}
+${bars}
+${noteLine}
+  </g>
+</svg>
+${chart.caption ? `<figcaption>${esc(chart.caption)}</figcaption>` : ""}
+</figure>`;
+}
+
+// 図版のIDを安定させるための簡易ハッシュ。
+function hashString(s) {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return h;
+}
+
+// ---- ページ全体レイアウト -------------------------------------------
+export function layout({ title, description, canonical, body, article, noindex = false }) {
+  const adsenseHead = ads.adsenseClient
+    ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${esc(
+        ads.adsenseClient
+      )}" crossorigin="anonymous"></script>`
+    : "";
+
+  // Google Analytics 4（測定タグ）。gaId 未設定なら何も出力しない。
+  const analyticsHead = analytics.gaId
+    ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(
+        analytics.gaId
+      )}"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${esc(
+        analytics.gaId
+      )}');</script>`
+    : "";
+
+  // 姉妹サイトの紹介（config の sisterSite に name と url があるときだけ出す）
+  const sisterHtml =
+    sisterSite.name && sisterSite.url
+      ? `<p class="sister-site">
+      姉妹サイト:
+      <a href="${esc(sisterSite.url)}">${esc(sisterSite.name)}</a>${
+          sisterSite.description ? ` — ${esc(sisterSite.description)}` : ""
+        }
+    </p>`
+      : "";
+
+  const nav = Object.entries(categories)
+    .map(
+      ([slug, c]) =>
+        `<a href="/category/${slug}/">${c.emoji} ${esc(c.label)}</a>`
+    )
+    .join("");
+
+  // 記事ページ用の構造化データ（SEO）
+  const jsonLd = article
+    ? `<script type="application/ld+json">${JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "Article",
+        headline: article.title,
+        description: article.description,
+        datePublished: article.date,
+        dateModified: article.updated || article.date,
+        author: { "@type": "Organization", name: site.author },
+        publisher: { "@type": "Organization", name: site.name },
+      })}</script>`
+    : "";
+
+  return `<!doctype html>
+<html lang="${site.lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(description || site.description)}">
+${canonical ? `<link rel="canonical" href="${esc(canonical)}">` : ""}
+${noindex ? `<meta name="robots" content="noindex">` : ""}
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description || site.description)}">
+<meta property="og:type" content="${article ? "article" : "website"}">
+<meta property="og:site_name" content="${esc(site.name)}">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/styles.css">
+<link rel="alternate" type="application/rss+xml" title="${esc(site.name)}" href="/rss.xml">
+${adsenseHead}
+${analyticsHead}
+${jsonLd}
+</head>
+<body>
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="/">
+      <img class="brand-mark" src="/favicon.svg" width="26" height="26" alt="">
+      <span>${esc(site.name)}</span>
+    </a>
+    <nav class="main-nav">${nav}</nav>
+  </div>
+</header>
+<main class="container">
+${body}
+</main>
+<footer class="site-footer">
+  <div class="container">
+    <nav class="footer-nav">
+      <a href="/about/">運営者情報・編集ポリシー</a>
+      <a href="/privacy/">プライバシーポリシー</a>
+      <a href="/disclaimer/">免責事項</a>
+      <a href="/contact/">お問い合わせ</a>
+    </nav>
+    ${sisterHtml}
+    <p class="disclosure">※当サイトはアフィリエイトプログラム（Amazonアソシエイト等）を利用しています。商品リンク経由の購入で当サイトが収益を得る場合があります。Amazonのアソシエイトとして、当サイトは適格販売により収入を得ています。掲載している価格は目安で、その後変動します。最新の価格・在庫は各販売ページでご確認ください。</p>
+    <p>&copy; ${new Date().getFullYear()} ${esc(site.name)} — ${esc(site.tagline)}</p>
+  </div>
+</footer>
+</body>
+</html>`;
+}
