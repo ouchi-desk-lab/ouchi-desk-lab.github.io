@@ -137,10 +137,11 @@ export function productCard(p, rank) {
   <div class="pc-rank">${rank}</div>
   <div class="pc-body">
     <h3 class="pc-name">${esc(p.name)}</h3>
-    <div class="pc-meta">
-      ${stars}
-      ${p.price ? `<span class="price">${esc(p.price)}</span>` : ""}
-    </div>
+    ${
+      stars || p.price
+        ? `<div class="pc-meta">${stars}${p.price ? ` <span class="price">${esc(p.price)}</span>` : ""}</div>`
+        : ""
+    }
     ${
       p.spec
         ? `<p class="pc-spec">${esc(p.spec)}</p>`

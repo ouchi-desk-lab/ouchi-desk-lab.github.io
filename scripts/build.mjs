@@ -149,19 +149,24 @@ function loadPages() {
 let buildProblems = 0;
 let knownSlugs = new Set();
 
+// 部品のHTMLから空白だけの行を取り除く。
+// Markdown は空白行で HTML のかたまりを終わりとみなすため、値段や理由が空のときに
+// できる空白行が残っていると、続きのHTMLがコードとして文字のまま表示されてしまう。
+const compact = (h) => h.replace(/\n[ \t]*(?=\r?\n)/g, "");
+
 function renderArticleBody(article) {
   let md = article.markdown;
 
   const cardsHtml = (article.products || [])
-    .map((p, i) => productCard(p, i + 1))
+    .map((p, i) => compact(productCard(p, i + 1)))
     .join("\n");
-  const tableHtml = comparisonTable(article.products, article.priceCheckedOn);
+  const tableHtml = compact(comparisonTable(article.products, article.priceCheckedOn));
 
   md = md
     .replace(/<!--\s*PRODUCTS\s*-->/g, `\n<div class="products">${cardsHtml}</div>\n`)
     .replace(/<!--\s*COMPARE\s*-->/g, `\n${tableHtml}\n`)
     .replace(/<!--\s*AD\s*-->/g, `\n${adSlot("inArticle")}\n`)
-    .replace(/<!--\s*FIGURE\s*-->/g, `\n${chartFigure(article.chart)}\n`);
+    .replace(/<!--\s*FIGURE\s*-->/g, `\n${compact(chartFigure(article.chart))}\n`);
 
   // 選び方フローチャート
   if (article.flow) {
@@ -177,11 +182,11 @@ function renderArticleBody(article) {
       console.warn(`⚠️  ${article.slug}: flow の行き先が見つかりません: ${[article.flow.start, ...missing].filter((id) => !article.flow.nodes?.[id]).join(", ")}`);
     }
   }
-  md = md.replace(/<!--\s*FLOW\s*-->/g, `\n${flowChart(article.flow, article.products)}\n`);
+  md = md.replace(/<!--\s*FLOW\s*-->/g, `\n${compact(flowChart(article.flow, article.products))}\n`);
 
   // 結論ボックス（置き場所の指定がなければ本文の先頭）
   if (article.quickPicks) {
-    const box = `\n${quickPicksBox(article.quickPicks, article.products)}\n`;
+    const box = `\n${compact(quickPicksBox(article.quickPicks, article.products))}\n`;
     md = /<!--\s*QUICKPICKS\s*-->/.test(md)
       ? md.replace(/<!--\s*QUICKPICKS\s*-->/g, box)
       : box + "\n" + md;
@@ -229,6 +234,17 @@ function renderArticleBody(article) {
     buildProblems++;
     console.warn(
       `⚠️  ${article.slug}: 埋め込みHTMLがエスケープされています（${escaped.length}箇所）。図版ブロック内の空行を削除してください。`
+    );
+  }
+
+  // 商品カードなどの部品のHTMLタグが、文字のまま本文に出ていないか。
+  const escapedTags = html.match(
+    /&lt;\/?(div|p|ul|ol|li|span|a|h[1-6]|strong|small|table|thead|tbody|tr|td|th|aside|section|details|summary|button|figure|figcaption)\b/g
+  );
+  if (escapedTags) {
+    buildProblems++;
+    console.warn(
+      `⚠️  ${article.slug}: 部品のHTMLが文字として表示されています（${escapedTags.length}箇所）。部品の中の空白行を確認してください。`
     );
   }
 
