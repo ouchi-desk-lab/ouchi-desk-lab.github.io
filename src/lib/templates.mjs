@@ -276,10 +276,11 @@ function findProduct(products = [], ref) {
 }
 
 // 商品へのボタン（記事内の商品カードへのジャンプと、Amazon）
-function productButtons(p, rank, { small = false } = {}) {
+// cards: 本文に商品カード（<!-- PRODUCTS -->）があるか。ない記事では飛び先がないので「詳しく見る」を出さない。
+function productButtons(p, rank, { small = false, cards = true } = {}) {
   const out = [];
   const cls = small ? " btn-sm" : "";
-  if (rank) out.push(`<a class="btn btn-ghost${cls}" href="#p-${rank}">詳しく見る</a>`);
+  if (rank && cards) out.push(`<a class="btn btn-ghost${cls}" href="#p-${rank}">詳しく見る</a>`);
   const amazon = p ? amazonUrl(p.affiliate?.amazon, p.name) : null;
   if (amazon) {
     const label = isAmazonSearchFallback(p.affiliate?.amazon) ? "Amazonで検索" : "Amazonで見る";
@@ -295,7 +296,7 @@ function productButtons(p, rank, { small = false } = {}) {
 //       product: 1                 # products の番号（1始まり）か商品名。省略可
 //       name: 表示名               # product を指定しない場合だけ
 //       reason: 選ぶ理由を1文で
-export function quickPicksBox(picks, products = []) {
+export function quickPicksBox(picks, products = [], { cards = true } = {}) {
   if (!Array.isArray(picks) || picks.length === 0) return "";
   const rows = picks
     .map((q) => {
@@ -307,7 +308,7 @@ export function quickPicksBox(picks, products = []) {
     <strong class="qp-name">${esc(name)}</strong>
     ${q.reason ? `<span class="qp-reason">${esc(q.reason)}</span>` : ""}
   </div>
-  <div class="qp-cta">${productButtons(p, rank, { small: true })}</div>
+  <div class="qp-cta">${productButtons(p, rank, { small: true, cards })}</div>
 </li>`;
     })
     .join("\n");
@@ -341,7 +342,7 @@ function flowOptions(node) {
 }
 const isResultNode = (n) => n.result != null || (n.product != null && !n.q);
 
-export function flowChart(flow, products = []) {
+export function flowChart(flow, products = [], { cards = true } = {}) {
   if (!flow || !flow.nodes || !flow.start || !flow.nodes[flow.start]) return "";
   const nodes = flow.nodes;
   const fid = "flow-" + Math.abs(hashString((flow.title || "") + Object.keys(nodes).join())).toString(36);
@@ -355,8 +356,8 @@ export function flowChart(flow, products = []) {
     const cta = found
       .map(({ p, rank }) =>
         multi && p
-          ? `<div class="flow-cta-item"><span class="flow-cta-name">${esc(p.name)}</span>${productButtons(p, rank, { small: true })}</div>`
-          : productButtons(p, rank, { small: true })
+          ? `<div class="flow-cta-item"><span class="flow-cta-name">${esc(p.name)}</span>${productButtons(p, rank, { small: true, cards })}</div>`
+          : productButtons(p, rank, { small: true, cards })
       )
       .join("");
     return `<div class="flow-result">

@@ -44,9 +44,39 @@ function applyBase(html) {
   if (!base) return html;
   return html.replace(/(href|src)="\/(?!\/)/g, `$1="${base}/`);
 }
+// 「#」で始まるリンクの飛び先が、同じページの中にあるか（押しても動かないボタンを公開しない）。
+function checkAnchors(where, html) {
+  const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+  const missing = new Set();
+  for (const [, id] of html.matchAll(/\shref="#([^"]*)"/g)) {
+    if (!ids.has(id) && !ids.has(safeDecode(id))) missing.add("#" + id);
+  }
+  if (missing.size) {
+    buildProblems++;
+    console.warn(`⚠️  ${where}: ページ内リンクの飛び先がありません: ${[...missing].join(", ")}`);
+  }
+}
+function safeDecode(s) {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+}
+// 本文の URL に全角文字が続いていないか。「（https://…）は」と裸で書くと、
+// 後ろの日本語までリンク先に含まれて 404 になる。[名前](URL) の形で書く。
+function checkUrls(where, md) {
+  const text = (md || "").replace(/```[\s\S]*?```/g, "").replace(/`[^`\n]*`/g, "");
+  const bad = text.match(/https?:\/\/[^\s<>"')\]]*[^\x00-\x7F]/g);
+  if (bad) {
+    buildProblems++;
+    console.warn(`⚠️  ${where}: URL に全角文字が入っています。[名前](URL) の形にしてください → ${bad.join(" / ")}`);
+  }
+}
 function writePage(relPath, html) {
   const out = path.join(distDir, relPath, "index.html");
   ensure(path.dirname(out));
+  checkAnchors(relPath || "/", html);
   fs.writeFileSync(out, applyBase(html), "utf8");
 }
 function copyDir(src, dest) {
@@ -156,6 +186,8 @@ const compact = (h) => h.replace(/\n[ \t]*(?=\r?\n)/g, "");
 
 function renderArticleBody(article) {
   let md = article.markdown;
+  checkUrls(article.slug, md);
+  const cards = /<!--\s*PRODUCTS\s*-->/.test(md) && (article.products || []).length > 0;
 
   const cardsHtml = (article.products || [])
     .map((p, i) => compact(productCard(p, i + 1)))
@@ -182,11 +214,11 @@ function renderArticleBody(article) {
       console.warn(`⚠️  ${article.slug}: flow の行き先が見つかりません: ${[article.flow.start, ...missing].filter((id) => !article.flow.nodes?.[id]).join(", ")}`);
     }
   }
-  md = md.replace(/<!--\s*FLOW\s*-->/g, `\n${compact(flowChart(article.flow, article.products))}\n`);
+  md = md.replace(/<!--\s*FLOW\s*-->/g, `\n${compact(flowChart(article.flow, article.products, { cards }))}\n`);
 
   // 結論ボックス（置き場所の指定がなければ本文の先頭）
   if (article.quickPicks) {
-    const box = `\n${compact(quickPicksBox(article.quickPicks, article.products))}\n`;
+    const box = `\n${compact(quickPicksBox(article.quickPicks, article.products, { cards }))}\n`;
     md = /<!--\s*QUICKPICKS\s*-->/.test(md)
       ? md.replace(/<!--\s*QUICKPICKS\s*-->/g, box)
       : box + "\n" + md;
@@ -412,6 +444,7 @@ function categoryList() {
 }
 function buildStaticPage(page) {
   const canonical = absUrl(`/${page.slug}/`);
+  checkUrls(page.slug, page.markdown);
   let md = page.markdown
     .replace(/<!--\s*CONTACT\s*-->/g, contactBlock())
     .replace(/<!--\s*CATEGORIES\s*-->/g, `\n${categoryList()}\n`);
