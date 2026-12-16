@@ -513,6 +513,16 @@ ${noindex ? `<meta name="robots" content="noindex">` : ""}
 <meta property="og:description" content="${esc(description || site.description)}">
 <meta property="og:type" content="${article ? "article" : "website"}">
 <meta property="og:site_name" content="${esc(site.name)}">
+${canonical ? `<meta property="og:url" content="${esc(canonical)}">` : ""}
+${
+  site.ogImage
+    ? `<meta property="og:image" content="${esc(absUrl(site.ogImage))}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(site.name)}">
+<meta name="twitter:card" content="summary_large_image">`
+    : ""
+}
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="/styles.css">
 <link rel="alternate" type="application/rss+xml" title="${esc(site.name)}" href="/rss.xml">
