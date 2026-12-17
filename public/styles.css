@@ -43,6 +43,14 @@ a:hover { text-decoration: underline; }
 .main-nav { display: flex; gap: 14px; flex-wrap: wrap; }
 .main-nav a { color: var(--muted); font-size: .9rem; }
 .main-nav a:hover { color: var(--accent); text-decoration: none; }
+/* スマホではメニューが折り返して画面を大きくふさぐため、固定しない */
+@media (max-width: 700px) {
+  .site-header { position: static; }
+}
+/* 固定ヘッダーの下に、ページ内リンクの移動先が隠れないようにする */
+@media (min-width: 701px) {
+  html { scroll-padding-top: 112px; }
+}
 
 /* hero */
 .hero {
@@ -211,6 +219,22 @@ a:hover { text-decoration: underline; }
 }
 .figure figcaption {
   margin-top: 10px; font-size: .82rem; line-height: 1.7; color: var(--muted);
+}
+
+/* 横棒グラフ（HTML）。ラベルと値を棒の上に置き、長い名前は折り返す */
+.chart .chart-title { margin: 0 0 14px; font-size: .95rem; font-weight: 700; line-height: 1.6; color: #4fd1c5; }
+.chart .chart-rows { list-style: none; margin: 0; padding: 0; }
+.chart .chart-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: end; margin: 0 0 14px; padding: 0; }
+.chart .chart-label { font-size: .88rem; line-height: 1.5; overflow-wrap: anywhere; }
+.chart .chart-value { font-size: .92rem; line-height: 1.5; font-weight: 700; text-align: right; }
+.chart .chart-track { grid-column: 1 / -1; height: 12px; border-radius: 3px; background: rgba(255, 255, 255, .07); overflow: hidden; }
+.chart .chart-bar { display: block; height: 100%; border-radius: 3px; background: #63b3ed; }
+.chart .is-highlight .chart-bar { background: #f6ad55; }
+.chart .chart-note { margin: 4px 0 0; font-size: .8rem; line-height: 1.7; color: var(--muted); }
+/* スマホでは名前の下に値を置く（横に並べると値が途中で折り返すため） */
+@media (max-width: 480px) {
+  .chart .chart-row { grid-template-columns: 1fr; gap: 2px; }
+  .chart .chart-value { text-align: left; }
 }
 
 /* ヘッダーの自作ロゴマーク */

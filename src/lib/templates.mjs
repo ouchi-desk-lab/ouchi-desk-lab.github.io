@@ -198,57 +198,33 @@ export function comparisonTable(products, priceCheckedOn = "") {
 //     rows: [{ label, value, display, highlight }]
 //     caption: 図の下に置く説明文
 //     note: 数値の出どころ・前提条件
+// SVG の文字は折り返さず、長い商品名や注記が切れるため、HTML の棒で描く。
 export function chartFigure(chart) {
   if (!chart || !Array.isArray(chart.rows) || chart.rows.length === 0) return "";
-
   const rows = chart.rows.filter((r) => r && r.label != null);
-  const max = Math.max(...rows.map((r) => Number(r.value) || 0), 1);
-  const rowH = 34;
-  const top = chart.title ? 46 : 16;
-  const barMaxW = 520;
-  const labelX = 148;
-  const barX = 156;
-  const bottom = (chart.note ? 26 : 0) + 14;
-  const height = top + rows.length * rowH + bottom;
-
-  const bars = rows
-    .map((r, i) => {
-      const y = top + i * rowH;
-      const w = Math.max(4, Math.round(((Number(r.value) || 0) / max) * barMaxW));
-      const color = r.highlight ? "#f6ad55" : i < rows.length / 2 ? "#4fd1c5" : "#63b3ed";
-      const text = esc(r.display != null ? String(r.display) : String(r.value));
-      // 棒が長いときは値を棒の中に、短いときは棒の右に置く（文字が図からはみ出さないように）
-      const inside = w > barMaxW * 0.72;
-      const valueX = inside ? barX + 10 : barX + w + 10;
-      const valueFill = inside ? "#181d24" : "#e6e9ee";
-      const anchor = inside ? "start" : "start";
-      return `    <text x="${labelX}" y="${y + 14}" text-anchor="end" font-size="11.5" fill="#9aa4b2">${esc(
-        String(r.label)
-      )}</text>
-    <rect x="${barX}" y="${y}" width="${w}" height="20" rx="3" fill="${color}" opacity="0.85"/>
-    <text x="${valueX}" y="${y + 14}" text-anchor="${anchor}" font-size="11.5" fill="${valueFill}">${text}</text>`;
+  const max = Math.max(...rows.map((r) => Number(r.value) || 0), 0) || 1;
+  const items = rows
+    .map((r) => {
+      // 0以下は棒を出さない。ごく小さい値は見えるように下限をつける。
+      const v = Number(r.value) || 0;
+      const pct = v > 0 ? Math.max(0.8, Math.round((v / max) * 1000) / 10) : 0;
+      const text = r.display != null ? String(r.display) : String(r.value);
+      return `<li class="chart-row${r.highlight ? " is-highlight" : ""}"><span class="chart-label">${esc(String(r.label))}</span><span class="chart-value">${esc(text)}</span><span class="chart-track" aria-hidden="true"><span class="chart-bar" style="width:${pct}%"></span></span></li>`;
     })
     .join("\n");
-
-  const titleLine = chart.title
-    ? `    <text x="12" y="22" font-size="13" fill="#4fd1c5">${esc(chart.title)}</text>`
-    : "";
-  const noteLine = chart.note
-    ? `    <text x="12" y="${height - 10}" font-size="10.5" fill="#9aa4b2">${esc(chart.note)}</text>`
-    : "";
-  const id = "chart-" + Math.abs(hashString(chart.title || rows[0].label)).toString(36);
-
-  return `<figure class="figure">
-<svg viewBox="0 0 720 ${height}" role="img" aria-labelledby="${id}-t" xmlns="http://www.w3.org/2000/svg">
-  <title id="${id}-t">${esc(chart.title || "比較グラフ")}</title>
-  <g font-family="sans-serif">
-${titleLine}
-${bars}
-${noteLine}
-  </g>
-</svg>
-${chart.caption ? `<figcaption>${esc(chart.caption)}</figcaption>` : ""}
-</figure>`;
+  // 空の行があると Markdown が HTML の途中で打ち切るので、ない項目は行ごと出さない。
+  return [
+    `<figure class="figure chart">`,
+    chart.title ? `<p class="chart-title">${esc(chart.title)}</p>` : "",
+    `<ul class="chart-rows">`,
+    items,
+    `</ul>`,
+    chart.note ? `<p class="chart-note">${esc(chart.note)}</p>` : "",
+    chart.caption ? `<figcaption>${esc(chart.caption)}</figcaption>` : "",
+    `</figure>`,
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 // 図版のIDを安定させるための簡易ハッシュ。
