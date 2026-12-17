@@ -376,6 +376,11 @@ function buildArticlePage(article) {
     canonical,
     body,
     article,
+    breadcrumbs: [
+      { name: "ホーム", path: "/" },
+      ...(cat ? [{ name: cat.label, path: `/category/${article.category}/` }] : []),
+      { name: article.title, path: `/articles/${article.slug}/` },
+    ],
   }));
 }
 
@@ -410,6 +415,7 @@ function buildHome(articles) {
     description: site.description,
     canonical: absUrl("/"),
     body,
+    isHome: true,
   }));
 }
 
@@ -420,6 +426,7 @@ function buildCategoryPages(articles) {
       ? list.map(articleCard).join("\n")
       : `<p class="empty">このカテゴリの記事はまだありません。</p>`;
     const body = `
+<nav class="breadcrumb"><a href="/">ホーム</a> › <span>${cat.label}</span></nav>
 <section class="cat-head">
   <h1>${cat.emoji} ${cat.label} の記事</h1>
   ${cat.intro ? cat.intro.split(/\n{2,}/).map((s) => `<p class="cat-intro">${s.trim()}</p>`).join("") : ""}
@@ -427,9 +434,14 @@ function buildCategoryPages(articles) {
 <div class="card-grid">${cards}</div>`;
     writePage(`category/${slug}`, layout({
       title: `${cat.label}の比較記事 | ${site.name}`,
-      description: cat.intro || `${cat.label}に関する${site.genre}の比較記事一覧。`,
+      // 紹介文（intro）は長いので使わない。検索結果用の短い文を config の metaDescription に書く。
+      description: cat.metaDescription || `${cat.label}に関する${site.genre}の比較記事一覧。`,
       canonical: absUrl(`/category/${slug}/`),
       body,
+      breadcrumbs: [
+        { name: "ホーム", path: "/" },
+        { name: cat.label, path: `/category/${slug}/` },
+      ],
     }));
   }
 }

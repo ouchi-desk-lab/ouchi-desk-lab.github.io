@@ -451,7 +451,9 @@ export function expandBlocks(md, onProblem = () => {}) {
 }
 
 // ---- ページ全体レイアウト -------------------------------------------
-export function layout({ title, description, canonical, body, article, noindex = false }) {
+// breadcrumbs: [{ name, path }] … 画面のパンくずと同じ順・同じ名前・同じURLで渡す（BreadcrumbList になる）
+// isHome: トップページだけ true（WebSite の構造化データを出す。検索結果のサイト名の手がかり）
+export function layout({ title, description, canonical, body, article, breadcrumbs, isHome = false, noindex = false }) {
   const adsenseHead = ads.adsenseClient
     ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${esc(
         ads.adsenseClient
@@ -486,19 +488,44 @@ export function layout({ title, description, canonical, body, article, noindex =
     )
     .join("");
 
-  // 記事ページ用の構造化データ（SEO）
-  const jsonLd = article
-    ? `<script type="application/ld+json">${JSON.stringify({
-        "@context": "https://schema.org",
-        "@type": "Article",
-        headline: article.title,
-        description: article.description,
-        datePublished: article.date,
-        dateModified: article.updated || article.date,
-        author: { "@type": "Organization", name: site.author },
-        publisher: { "@type": "Organization", name: site.name },
-      })}</script>`
-    : "";
+  // 構造化データ（SEO）。評価・レビュー・価格・FAQ は、実際のレビューがないため出さない。
+  const ldList = [];
+  if (isHome) {
+    ldList.push({
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: site.name,
+      url: absUrl("/"),
+    });
+  }
+  if (article) {
+    ldList.push({
+      "@context": "https://schema.org",
+      "@type": "Article",
+      headline: article.title,
+      description: article.description,
+      ...(site.ogImage ? { image: absUrl(site.ogImage) } : {}),
+      datePublished: article.date,
+      dateModified: article.updated || article.date,
+      author: { "@type": "Organization", name: site.author },
+      publisher: { "@type": "Organization", name: site.name },
+    });
+  }
+  if (breadcrumbs && breadcrumbs.length) {
+    ldList.push({
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: breadcrumbs.map((b, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        name: b.name,
+        item: absUrl(b.path),
+      })),
+    });
+  }
+  const jsonLd = ldList
+    .map((o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, "\\u003c")}</script>`)
+    .join("\n");
 
   return `<!doctype html>
 <html lang="${site.lang}">
