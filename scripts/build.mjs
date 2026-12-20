@@ -480,15 +480,16 @@ function buildStaticPage(page) {
 function buildSitemap(articles, pages) {
   // 記事の最終更新日（updated があればそれ、なければ公開日）を lastmod に出す。
   const iso = (d) => new Date(d).toISOString().slice(0, 10);
-  const latest = articles.length
-    ? iso(articles.map((a) => a.updated || a.date).sort().reverse()[0])
-    : null;
+  // トップとカテゴリーは記事の一覧なので、中身が変わるのは新しい記事を出した日だけ。
+  // 一覧に載る記事のうち、いちばん新しい公開日を出す（記事を直しただけでは動かさない）。
+  const newest = (list) =>
+    list.length ? iso(Math.max(...list.map((a) => new Date(a.date).getTime()))) : null;
 
   const urls = [
-    { loc: absUrl("/"), lastmod: latest },
+    { loc: absUrl("/"), lastmod: newest(articles) },
     ...Object.keys(categories).map((s) => ({
       loc: absUrl(`/category/${s}/`),
-      lastmod: latest,
+      lastmod: newest(articles.filter((a) => a.category === s)),
     })),
     ...articles.map((a) => ({
       loc: absUrl(`/articles/${a.slug}/`),

@@ -293,7 +293,6 @@ export function quickPicksBox(picks, products = [], { cards = true } = {}) {
 <ul class="qp-list">
 ${rows}
 </ul>
-<p class="qp-foot">理由や比較の詳細は、このあとの本文で説明しています。</p>
 </aside>`;
 }
 
