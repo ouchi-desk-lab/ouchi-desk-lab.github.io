@@ -3,7 +3,7 @@ title: 昇降デスクにモニターアームを付ける前に｜天板厚と�
 slug: monitor-arm-standing-desk-clamp-guide
 description: 電動昇降デスクにモニターアームを付けられるかは、天板の厚みとクランプの対応範囲で決まります。EG1・EF1 Pro・E7 Clickなどの天板厚と、アーム5台のクランプ範囲を突き合わせ、付く・付かない・確認できないを表にしました。アームとモニターの重さも計算します。
 date: 2026-12-03
-updated: 2026-12-20
+updated: 2026-12-23
 priceCheckedOn: "2026年12月3日"
 category: monitor-arm
 type: comparison
@@ -97,7 +97,7 @@ flow:
     q2: { q: "モニターのスタンドを外した重さが9kg以下で、32インチ以下？", yes: r_elecom, no: r_lx }
     q3: { q: "何を優先する？", options: [{ label: "9kgを超える重いモニターを付ける", next: r_ma6 }, { label: "10年保証と11.3kgまでの対応", next: r_lx }, { label: "予算を抑え、27インチ・7kg以下", next: r_basics }, { label: "エルゴトロンの入門モデル（クランプのみ）", next: r_nx }] }
     r_elecom: { result: "エレコム DPA-SS02BK", product: 3, text: "取り付け可能な天板厚は10〜85mm（公式）。16mmの天板も範囲内で、重さは2.0〜9.0kgです。" }
-    r_lx: { result: "エルゴトロン LX", product: 1, text: "クランプは10〜60mm。重さは3.2〜11.3kgです。軽いモニターは下限の3.2kgを確認してください。" }
+    r_lx: { result: "エルゴトロン LX", product: 1, text: "クランプは10〜60mm。対応は34インチまで、重さは3.2〜11.3kgです。これを超える場合、天板20mm未満に付く機種はこの記事の5台にありません。軽いモニターは下限の3.2kgを確認してください。" }
     r_ma6: { result: "FLEXISPOT MA6", product: 2, text: "公式の対応重量は3〜12kg。クランプは20〜45mmなので、天板が20mm以上45mm以下の机に付けます。" }
     r_basics: { result: "Amazonベーシック DS-MADSBE", product: 4, text: "天板厚1.0〜10.2cmに対応（販売ページ）。モニターは27インチまで、2.0〜7.0kgです。" }
     r_nx: { result: "エルゴトロン NX", product: 5, text: "クランプのみで天板厚50mmまで（販売ページ）。モニターは34インチ・8kgまでです。" }

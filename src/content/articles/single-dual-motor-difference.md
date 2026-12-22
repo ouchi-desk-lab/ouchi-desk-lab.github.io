@@ -3,7 +3,7 @@ title: 電動昇降デスクのシングルモーターとデュアルモータ�
 slug: single-dual-motor-difference
 description: 電動昇降デスクのシングルモーターとデュアルモーターは何が違うのか。構造、耐荷重、昇降速度、昇降範囲、脚の重さ、価格をメーカー公開値で比べ、載せる物の重さの計算と、座位から立位までの所要時間の試算から、どちらを選べばよいかを判断できるようにまとめます。
 date: 2026-12-01
-updated: 2026-12-20
+updated: 2026-12-23
 priceCheckedOn: "2026年12月1日"
 category: standing-desk
 type: guide
@@ -93,7 +93,7 @@ quickPicks:
     reason: デュアルモーター・耐荷重125kg（公式）・最低位58cm（脚のみ）。脚フレームのみのE8も候補
   - label: 耐荷重と最高位を最優先
     product: 6
-    reason: 耐荷重160kg・最高位128.5cm（脚のみ）。この価格は脚フレームのみで、天板代が別にかかる
+    reason: 耐荷重160kg・最高位128.5cm（脚のみ）。この価格は脚フレームのみで、天板代が別にかかる。身長160cm前後より低い人は、座位の目安より高くなる
 flow:
   title: シングルとデュアル、どちらが合う？
   start: q1
@@ -106,7 +106,7 @@ flow:
         - { label: "予算", next: r_eg1 }
         - { label: "脚の軽さ", next: r_ef1 }
         - { label: "速度と稼働音の公表値", next: r_sanwa }
-    r_e7h: { result: "FLEXISPOT E7H（デュアルモーター）", product: 6, text: "耐荷重160kg・最高位128.5cm（脚のみ）。この価格は脚フレームのみで、天板は別途必要です。" }
+    r_e7h: { result: "FLEXISPOT E7H（デュアルモーター）", product: 6, text: "耐荷重160kg・最高位128.5cm（脚のみ）。この価格は脚フレームのみで、天板は別途必要です。天板の厚みが2.5cmなら最低位は約66cmで、身長160cm前後より低い人は座位の目安より高くなります。" }
     r_dual: { result: "FLEXISPOT E7 / E8（デュアルモーター）", product: [5, 4], text: "E7は天板付きのセット、E8は脚フレームのみです。どちらも昇降の幅65cm・耐荷重125kgです。" }
     r_eg1: { result: "FLEXISPOT EG1（シングルモーター）", product: 1, text: "載せる物が20kg前後まで、身長がおおむね175〜185cmならシングルモーターで足りることが多いです。耐荷重は少ない50kgで計画してください。" }
     r_ef1: { result: "FLEXISPOT EF1（シングルモーター）", product: 2, text: "脚フレームが約13.7kgと軽く、耐荷重は70kg。身長がおおむね175〜185cmの場合に向きます。" }

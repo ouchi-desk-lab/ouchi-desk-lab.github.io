@@ -3,7 +3,7 @@ title: 電動昇降デスクの入門機5台は何が違う？耐荷重・昇降
 slug: standing-desk-entry-models-difference
 description: 電動昇降デスクの入門機として選ばれやすい天板付きセット5台を、公開値で比較。耐荷重、昇降速度、コンセント・USB・引き出し、梱包重量、保証に加え、割引表示の見方と、載せる物の重さの計算から、自分の使い方に足りる機種を整理します。
 date: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-23
 priceCheckedOn: "2026年12月3日"
 category: standing-desk
 type: comparison
@@ -82,13 +82,13 @@ chart:
 quickPicks:
   - label: 付属機能が少なくてよく、公式の仕様と保証条件を確認したい
     product: 2
-    reason: 天板付きセットで、公式の耐荷重50kgを前提に計画する。ただし公式ストアは在庫切れの表示で、買うなら販売ページの仕様欄で最新の仕様を確認する
+    reason: 天板付きセットで、公式の耐荷重50kgを前提に計画する。ただし公式ストアは在庫切れの表示で、買うなら販売ページの仕様欄で最新の仕様を確認する。座位の目安に合うのは身長約176cm以上
   - label: 机上にコンセントとUSBがほしい
     product: 3
-    reason: ACコンセント2口とUSBポートが付き、昇降速度は20mm/s。耐荷重は60kg
+    reason: ACコンセント2口とUSBポートが付き、昇降速度は20mm/s。耐荷重は60kg。座位は身長約168cm以上、立位は約182cm以下が目安
   - label: 載せる物が重い（25kg超）
     product: 5
-    reason: 公式の耐荷重が70kgでFLEXISPOT 4機種の中で最大。最高位は天板込みの概算で約114.5cm
+    reason: 公式の耐荷重が70kgでFLEXISPOT 4機種の中で最大。最高位は天板込みの概算で約114.5cm。座位と立位の目安に合うのは身長約175〜187cm
 flow:
   title: 入門機5台のうち、どれが足りる？
   start: q1
@@ -101,11 +101,11 @@ flow:
         - { label: "USB Type-Cと引き出しがほしい", next: r_ew8 }
         - { label: "特にいらない", next: q3 }
     q3: { q: "公式ページで仕様と保証の条件を確認できるメーカー品がよい？", yes: r_eg1, no: r_fez }
-    r_ef1: { result: "FLEXISPOT EF1", product: 5, text: "公式の耐荷重70kg。25kgを載せても使用率は約36%です。最高位は天板込みの概算で約114.5cmなので、身長187cm前後までが目安です。" }
-    r_pro: { result: "FLEXISPOT EF1 Pro", product: 3, text: "机上にACコンセント2口とUSBポートが付きます。耐荷重は60kgです。" }
-    r_ew8: { result: "FLEXISPOT EW8", product: 4, text: "USB Type-Cの出力と引き出しが付きます。耐荷重は公式50kg、梱包は約36.4kgと重めです。" }
-    r_eg1: { result: "FLEXISPOT EG1", product: 2, text: "耐荷重は表記が食い違うため、公式の50kgで計画してください。公式ストアは在庫切れの表示なので、販売ページの仕様欄も確認してください。" }
-    r_fez: { result: "FEZIBO 電動昇降デスク", product: 1, text: "参考価格でも5台で最も安い一方、仕様は販売ページの記載のみで、保証期間も確認できていません。" }
+    r_ef1: { result: "FLEXISPOT EF1", product: 5, text: "公式の耐荷重70kg。25kgを載せても使用率は約36%です。最高位は天板込みの概算で約114.5cmなので、身長約175〜187cmが目安です。" }
+    r_pro: { result: "FLEXISPOT EF1 Pro", product: 3, text: "机上にACコンセント2口とUSBポートが付きます。耐荷重は60kgです。座位は身長約168cm以上、立位は約182cm以下が目安です。" }
+    r_ew8: { result: "FLEXISPOT EW8", product: 4, text: "USB Type-Cの出力と引き出しが付きます。耐荷重は公式50kg、梱包は約36.4kgと重めです。座位の目安に合うのは身長約178cm以上です。" }
+    r_eg1: { result: "FLEXISPOT EG1", product: 2, text: "耐荷重は表記が食い違うため、公式の50kgで計画してください。公式ストアは在庫切れの表示なので、販売ページの仕様欄も確認してください。座位の目安に合うのは身長約176cm以上です。" }
+    r_fez: { result: "FEZIBO 電動昇降デスク", product: 1, text: "参考価格でも5台で最も安い一方、仕様は販売ページの記載のみで、保証期間も確認できていません。座位の目安に合うのは身長約175cm以上です。" }
   note: "※載せる物25kgは、公式の耐荷重50kgの5割に当たる当サイトの目安です。メーカーの基準ではありません。"
 ---
 
