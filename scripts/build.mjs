@@ -243,7 +243,11 @@ function renderArticleBody(article) {
   // Markdownの取りこぼし検出。日本語では「**強調（かっこ）**」のように
   // 閉じ記号の直前が全角句読点だと marked が強調と解釈せず、
   // アスタリスクがそのまま本文に残ってしまう。ビルド時に警告する。
-  const leftovers = html.match(new RegExp("\\*\\*[^*\\n]{0,60}\\*\\*", "g"));
+  // タグを外した本文（コードは除く）で探す。リンクなどのタグが間に入っても見落とさない。
+  const plainText = html
+    .replace(/<(pre|code|script|style)[\s\S]*?<\/\1>/g, "")
+    .replace(/<[^>]+>/g, "");
+  const leftovers = plainText.match(/.{0,20}\*\*.{0,20}/g);
   if (leftovers) {
     buildProblems++;
     console.warn(
