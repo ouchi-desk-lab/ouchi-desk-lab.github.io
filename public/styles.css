@@ -179,6 +179,14 @@ a:hover { text-decoration: underline; }
 /* 本文中の表はスマホで横スクロールさせる（潰れて読めなくなるのを防ぐ） */
 .article-body table { display: block; overflow-x: auto; white-space: nowrap; }
 .article-body table th, .article-body table td { white-space: normal; min-width: 6em; }
+/* スマホで表を横に送っても、1列目（機種名など）が見えるように固定する（比較表は除く） */
+@media (max-width: 700px) {
+  .article-body table:not(.compare-table) th:first-child,
+  .article-body table:not(.compare-table) td:first-child {
+    position: sticky; left: -1px; z-index: 1; max-width: 8.5em; overflow-wrap: anywhere;
+    background: var(--surface); box-shadow: 1px 0 0 var(--border);
+  }
+}
 
 /* footer */
 .site-footer {
