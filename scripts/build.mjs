@@ -21,6 +21,7 @@ import {
   quickPicksBox,
   flowChart,
   expandBlocks,
+  amazonTextLink,
 } from "../src/lib/templates.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -229,6 +230,13 @@ function renderArticleBody(article) {
     buildProblems++;
     console.warn(`⚠️  ${article.slug}: ${msg}`);
   });
+
+  // 本文中の商品リンク [商品名](amazon:ASIN)
+  md = md.replace(/\[([^\]\n]+)\]\(amazon:([A-Z0-9]{10})\)/g, (m, text, asin) => amazonTextLink(text, asin));
+  if (/\]\(amazon:/.test(md)) {
+    buildProblems++;
+    console.warn(`⚠️  ${article.slug}: [商品名](amazon:ASIN) の書き方が正しくありません（ASIN は英大文字と数字の10桁）。`);
+  }
 
   let html = marked.parse(md);
 

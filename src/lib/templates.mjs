@@ -44,6 +44,11 @@ function amazonUrl(ref, name) {
   return url;
 }
 
+// 本文中の商品リンク [商品名](amazon:ASIN) を、紹介用のタグと rel つきのリンクにする（本体サイトと同じ形）
+export function amazonTextLink(text, asin) {
+  return `<a href="${esc(amazonUrl(asin))}" rel="${affiliate.rel}" target="_blank">${esc(text)}（Amazon）</a>`;
+}
+
 function rakutenUrl(ref) {
   if (!ref) return null;
   return ref; // 楽天は生成URLをそのまま貼る運用
