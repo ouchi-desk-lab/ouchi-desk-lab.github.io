@@ -183,7 +183,7 @@ a:hover { text-decoration: underline; }
 @media (max-width: 700px) {
   .article-body table:not(.compare-table) th:first-child,
   .article-body table:not(.compare-table) td:first-child {
-    position: sticky; left: -1px; z-index: 1; max-width: 8.5em; overflow-wrap: anywhere;
+    position: sticky; left: -1px; z-index: 1; max-width: 8.5em; overflow-wrap: break-word;
     background: var(--surface); box-shadow: 1px 0 0 var(--border);
   }
 }
