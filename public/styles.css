@@ -109,6 +109,8 @@ a:hover { text-decoration: underline; }
   padding: 16px; overflow-x: auto;
 }
 .article-body pre code { background: none; color: var(--text); }
+/* 文中の長いコードは折り返して、スマホ幅で横にはみ出さないようにする（コードの枠 pre は横送りのまま） */
+.article-body :not(pre) > code { overflow-wrap: anywhere; }
 .article-body blockquote {
   border-left: 3px solid var(--accent); margin: 20px 0; padding: 4px 16px;
   color: var(--muted); background: var(--surface);
