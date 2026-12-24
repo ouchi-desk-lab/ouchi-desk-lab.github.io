@@ -114,6 +114,8 @@ function loadArticles() {
       continue;
     }
     const raw = fs.readFileSync(path.join(articlesDir, file), "utf8");
+    // 下書きの末尾の社内メモが残ったまま公開しない（2026-12-25）
+    if (/ここから下は社内メモ/.test(raw)) throw new Error(`${file}: 「ここから下は社内メモ」が残っています。公開の前に、その行から最後まで消してください。`);
     const { data, content } = matter(raw);
     if (data.draft === true) {
       draftCount++;
