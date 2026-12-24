@@ -116,6 +116,10 @@ function loadArticles() {
     const raw = fs.readFileSync(path.join(articlesDir, file), "utf8");
     // 下書きの末尾の社内メモが残ったまま公開しない（2026-12-25）
     if (/ここから下は社内メモ|<!--\s*社内メモ|社内メモ（公開時に消す）/.test(raw)) throw new Error(`${file}: 「ここから下は社内メモ」が残っています。公開の前に、その行から最後まで消してください。`);
+    // 画面に出る所に、社内の言い方やファイル名が残っていたら止める（2026-12-25）。リンク先・コメント・slug は画面に出ないので見ない
+    { const seen = raw.replace(/<!--[\s\S]*?-->/g, "").replace(/\]\([^)]*\)/g, "]").replace(/^slug:.*$/m, "");
+      const hit = seen.match(/既存記事|当社は(?:公式|確認|未確認)|社内(?:メモ|の言い方|向け)|[A-Za-z0-9_-]+\.md\b/);
+      if (hit) throw new Error(`${file}: 画面に出る所に「${hit[0]}」があります（社内の言い方・ファイル名）。読む人向けの言い方に直してください。`); }
     const { data, content } = matter(raw);
     if (data.draft === true) {
       draftCount++;
