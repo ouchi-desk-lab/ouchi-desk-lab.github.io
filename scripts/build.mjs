@@ -193,7 +193,7 @@ function renderArticleBody(article) {
   const cards = /<!--\s*PRODUCTS\s*-->/.test(md) && (article.products || []).length > 0;
 
   const cardsHtml = (article.products || [])
-    .map((p, i) => compact(productCard(p, i + 1)))
+    .map((p, i) => compact(productCard(p, i + 1, article.priceCheckedOn)))
     .join("\n");
   const tableHtml = compact(comparisonTable(article.products, article.priceCheckedOn));
 

@@ -93,7 +93,17 @@ export function contactBlock() {
 }
 
 // ---- 商品カード ------------------------------------------------------
-export function productCard(p, rank) {
+// 価格に確認日を付ける。「通常」「12/25」などが書いてある値段はそのまま。
+function datedPrice(price, checkedOn) {
+  const m = /^\d+年(\d+)月(\d+)日$/.exec(checkedOn || "");
+  if (!price || !m || /通常|公式|12\/25|Amazonで|未確認/.test(price)) return price;
+  const d = `${m[1]}/${m[2]}`;
+  const s = /^(¥[\d,]+)前後（確認時点はセール中で(¥[\d,]+)前後）$/.exec(price);
+  if (s) return `${s[2]}前後（${d} Amazon・セール価格、通常の目安${s[1]}）`;
+  return `${d}のAmazonで${price.replace("（セール中）", "（セール価格）").replace("（確認時点は割引表示あり）", "（割引表示あり）")}`;
+}
+
+export function productCard(p, rank, priceCheckedOn = "") {
   const amazon = amazonUrl(p.affiliate?.amazon, p.name);
   const rakuten = rakutenUrl(p.affiliate?.rakuten);
   const stars =
@@ -144,7 +154,7 @@ export function productCard(p, rank) {
     <h3 class="pc-name">${esc(p.name)}</h3>
     ${
       stars || p.price
-        ? `<div class="pc-meta">${stars}${p.price ? ` <span class="price">${esc(p.price)}</span>` : ""}</div>`
+        ? `<div class="pc-meta">${stars}${p.price ? ` <span class="price">${esc(datedPrice(p.price, priceCheckedOn))}</span>` : ""}</div>`
         : ""
     }
     ${
@@ -177,7 +187,7 @@ export function comparisonTable(products, priceCheckedOn = "") {
         : "—";
       return `<tr>
   <td class="ct-name">${esc(p.name)}</td>
-  <td>${esc(p.price || "—")}</td>
+  <td>${esc(datedPrice(p.price, priceCheckedOn) || "—")}</td>
   <td>${p.rating != null ? esc(p.rating) : "—"}</td>
   <td>${esc(p.spec || "—")}</td>
   <td>${link}</td>
@@ -191,7 +201,7 @@ export function comparisonTable(products, priceCheckedOn = "") {
   <tbody>${rows}</tbody>
 </table>
 </div>
-<p class="table-note">※「編集部スコア」は各メーカーの公開仕様・実売価格・入手性・用途への適合度をもとに、当サイト編集部が5点満点で採点した<strong>相対的な目安</strong>です。第三者機関による測定値ではありません。${priceCheckedOn ? `価格は<strong>${esc(priceCheckedOn)}</strong>時点の Amazon.co.jp の実売価格の目安で、その後変動します。` : "価格は執筆時点の参考目安で、実売価格とは異なる場合があります。"}購入前にリンク先で必ず現在の価格をご確認ください。</p>`;
+<p class="table-note">※「編集部スコア」は各メーカーの公開仕様・実売価格・入手性・用途への適合度をもとに、当サイト編集部が5点満点で採点した<strong>相対的な目安</strong>です。第三者機関による測定値ではありません。${priceCheckedOn ? `価格は、日付を書いた日のAmazonか、公式の確認です。日付のない表示は<strong>${esc(priceCheckedOn)}</strong>時点のAmazon.co.jpの確認です。その後変動します。` : "価格は執筆時点の参考目安で、実売価格とは異なる場合があります。"}購入前にリンク先で必ず現在の価格をご確認ください。</p>`;
 }
 
 
