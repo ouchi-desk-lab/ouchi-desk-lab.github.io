@@ -96,7 +96,7 @@ export function contactBlock() {
 // 価格に確認日を付ける。「通常」「12/25」などが書いてある値段はそのまま。
 function datedPrice(price, checkedOn) {
   const m = /^\d+年(\d+)月(\d+)日$/.exec(checkedOn || "");
-  if (!price || !m || /通常|公式|12\/25|Amazonで|未確認/.test(price)) return price;
+  if (!price || !m || /通常|公式|12\/25|Amazonで|未確認|希望小売価格|標準小売価格/.test(price)) return price;
   const d = `${m[1]}/${m[2]}`;
   const s = /^(¥[\d,]+)前後（確認時点はセール中で(¥[\d,]+)前後）$/.exec(price);
   if (s) return `${s[2]}前後（${d} Amazon・セール価格、通常の目安${s[1]}）`;
