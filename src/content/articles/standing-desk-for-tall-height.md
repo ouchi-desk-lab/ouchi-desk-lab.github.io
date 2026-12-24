@@ -98,7 +98,7 @@ flow:
     q3: { q: "天板を別に選んで買ってもよい？（幅120〜200×奥行60〜80cmに対応）", yes: r_e8, no: q4 }
     q4: { q: "身長は190cm前後までで、予算を抑えたい？", yes: r_sanwa, no: r_e7 }
     r_e7h: { result: "FLEXISPOT E7H", product: 1, text: "最高位は天板込みの概算で約131.0cm。身長200cmの立位の目安（122cm）に約9cmの余裕があります。天板は別に必要です。" }
-    r_click: { result: "FLEXISPOT E7 Click", product: 2, text: "天板付きのセットで、最高位は128.5cm以上。耐荷重は公式110kgです。" }
+    r_click: { result: "FLEXISPOT E7 Click", product: 2, text: "天板付きのセットで、最高位は128.5cm以上。耐荷重は公式110kgです。E7 Click も、取扱説明書は2人以上での組み立てを推奨しています。" }
     r_e8: { result: "FLEXISPOT E8", product: 3, text: "天板を別に選べるなら候補です。最高位は天板込みの概算で約127.5cm、身長195cmの立位の目安に約8.5cmの余裕があります。" }
     r_e7: { result: "FLEXISPOT E7", product: 4, text: "天板140×70cm付き。最高位は天板込みの概算で約125.5cmで、身長約205cmまでが目安です。" }
     r_sanwa: { result: "サンワダイレクト 102-ERD101", product: 5, text: "天板付きで通常価格は約3万9千円。最高位は123.5cm（公式の製品サイズ）で、身長190cmの立位の目安に約7.6cmの余裕があります。" }
