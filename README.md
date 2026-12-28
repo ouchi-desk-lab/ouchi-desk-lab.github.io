@@ -4,7 +4,7 @@
 Node 製の自作静的サイトジェネレーターで、Markdown を1本置くと記事が1ページ増えます。GitHub Actions で GitHub Pages に自動公開します。
 
 - サイト固有の値（サイト名・URL・アフィリエイトID・広告・解析・連絡先・カテゴリ）は **`src/lib/config.mjs` に集約**
-- ジャンル固有の編集方針は **`docs/editorial-policy.md`**（記事生成とエージェントが読む）
+- ジャンル固有の編集方針は、このリポジトリには入れていない
 - 全サイト共通の編集ルールは `scripts/generate-article.mjs` の `SYSTEM` 定数
 
 ---
@@ -49,10 +49,10 @@ npm run dev                            # build + http://localhost:4321
 
 `public/favicon.svg` は汎用アイコンです（ヘッダーのロゴにも使われる）。色は `public/styles.css` で変えられます。
 
-### ③ `docs/editorial-policy.md` を書く
+### ③ 編集方針を書く
 
 読者像・評価の軸・数字の前提（試算に使う単価など）・書かないこと・収益の考え方（Amazonの紹介料率、収益の軸になる価格帯）を書きます。「（例）」の行は見本なので書き換えて消します。
-このファイルは記事の自動生成（システムプロンプトの末尾に全文追加）と、`.claude/agents/`・`/grow-revenue` の判断基準として使われます。
+編集方針は手元だけに置き、公開のリポジトリには入れません。
 
 ### ④ カテゴリを設定する
 
@@ -98,7 +98,7 @@ gh repo create <リポジトリ名> --public --source=. --push
 3. `affiliate.amazonTag` に入れてビルド・push
 
 商品リンクは、検証済みのASINだけを記事の `affiliate.amazon` に書きます。未確認の商品は `"search"`（Amazonの検索結果へのリンクになり、ボタンも「Amazonで検索」と表示）。
-Amazon.co.jp は WebFetch を 503 で拒否するため、ASINの検証はブラウザで商品ページを開いて `#productTitle` を読みます（手順は `.claude/skills/grow-revenue/SKILL.md`）。
+Amazon.co.jp は WebFetch を 503 で拒否するため、ASINの検証はブラウザで商品ページを開いて `#productTitle` を読みます。
 
 ### ⑧ Search Console に登録する
 
@@ -113,7 +113,7 @@ AdSense はアカウント単位の審査です。**最初のサイトが通過�
 
 1. AdSense 管理画面 → サイト → 新しいサイトを追加
 2. `ads.adsenseClient` に `ca-pub-...` を入れてビルド・push（審査用のタグと `ads.txt` が自動で出る）
-3. 審査を申請。審査中は大量の記事追加や構成の大きな変更を避け、`docs/revenue-log.md` の「次回への申し送り」に審査中である旨を書いておく
+3. 審査を申請。審査中は大量の記事追加や構成の大きな変更を避ける
 4. 通過後、広告ユニットを作り `ads.slots.inArticle` などにスロットIDを入れる（スロットが空のうちは広告枠を一切出さない）
 
 審査前に揃えておくもの: 固定ページ4枚（運営者情報・お問い合わせ・免責事項・プライバシーポリシー）、連絡先メール、各カテゴリに十分な記事。
@@ -125,14 +125,11 @@ AdSense はアカウント単位の審査です。**最初のサイトが通過�
 | やりたいこと | 触るファイル |
 |---|---|
 | サイト名・URL・ID・連絡先・カテゴリ | `src/lib/config.mjs` |
-| ジャンル固有の編集方針 | `docs/editorial-policy.md` |
 | 全サイト共通の編集ルール | `scripts/generate-article.mjs` の `SYSTEM` |
 | 固定ページの文面 | `src/content/pages/*.md` |
 | 記事 | `src/content/articles/*.md`（書式見本は `_sample-article.md`） |
 | 見た目 | `public/styles.css`・`public/favicon.svg` |
 | 記事ネタ | `scripts/topics.txt` |
-| 売上と施策の記録 | `docs/revenue-log.md` |
-| 収益化サイクル（Claude Code） | `/grow-revenue`（`.claude/skills/grow-revenue/SKILL.md`、`.claude/agents/*`） |
 
 ## コマンド
 
