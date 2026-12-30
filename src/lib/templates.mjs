@@ -106,12 +106,7 @@ function datedPrice(price, checkedOn) {
 export function productCard(p, rank, priceCheckedOn = "") {
   const amazon = amazonUrl(p.affiliate?.amazon, p.name);
   const rakuten = rakutenUrl(p.affiliate?.rakuten);
-  const stars =
-    p.rating != null
-      ? `<span class="stars" title="編集部スコア ${p.rating} / 5.0（公開スペック・価格・入手性から編集部が採点した用途適合度の目安です）">${"★".repeat(
-          Math.round(p.rating)
-        )}${"☆".repeat(5 - Math.round(p.rating))} <b>${p.rating}</b><small class="stars-note">編集部スコア</small></span>`
-      : "";
+  const stars = ""; // 編集部スコアは表示しない（2026-12-31）。記事の rating は残してある
   const pros = (p.pros || [])
     .map((x) => `<li class="pro">${esc(x)}</li>`)
     .join("");
@@ -188,7 +183,6 @@ export function comparisonTable(products, priceCheckedOn = "") {
       return `<tr>
   <td class="ct-name">${esc(p.name)}</td>
   <td>${esc(datedPrice(p.price, priceCheckedOn) || "—")}</td>
-  <td>${p.rating != null ? esc(p.rating) : "—"}</td>
   <td>${esc(p.spec || "—")}</td>
   <td>${link}</td>
 </tr>`;
@@ -197,11 +191,11 @@ export function comparisonTable(products, priceCheckedOn = "") {
   return `
 <div class="table-wrap">
 <table class="compare-table">
-  <thead><tr><th>製品</th><th>価格目安</th><th>編集部スコア</th><th>主要スペック</th><th>リンク</th></tr></thead>
+  <thead><tr><th>製品</th><th>価格目安</th><th>主要スペック</th><th>リンク</th></tr></thead>
   <tbody>${rows}</tbody>
 </table>
 </div>
-<p class="table-note">※「編集部スコア」は各メーカーの公開仕様・実売価格・入手性・用途への適合度をもとに、当サイト編集部が5点満点で採点した<strong>相対的な目安</strong>です。第三者機関による測定値ではありません。${priceCheckedOn ? `価格は、日付を書いた日のAmazonか、公式の確認です。日付のない表示は<strong>${esc(priceCheckedOn)}</strong>時点のAmazon.co.jpの確認です。その後変動します。` : "価格は執筆時点の参考目安で、実売価格とは異なる場合があります。"}購入前にリンク先で必ず現在の価格をご確認ください。</p>`;
+<p class="table-note">※${priceCheckedOn ? `価格は、日付を書いた日のAmazonか、公式の確認です。日付のない表示は<strong>${esc(priceCheckedOn)}</strong>時点のAmazon.co.jpの確認です。その後変動します。` : "価格は執筆時点の参考目安で、実売価格とは異なる場合があります。"}購入前にリンク先で必ず現在の価格をご確認ください。</p>`;
 }
 
 
